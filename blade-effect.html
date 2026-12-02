@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050b1b">
+  <title>刀光掠影 · 动态特效</title>
+  <style>
+    :root { color-scheme: dark; --ink: #050816; --blue: #49baff; --cyan: #cefbff; }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh; margin: 0; overflow-x: hidden; color: #eef7ff;
+      background: radial-gradient(ellipse at 50% 58%, #10234a 0, #080f24 42%, var(--ink) 78%);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .scene { position: relative; min-height: 100vh; overflow: hidden; isolation: isolate; }
+    .scene::before {
+      content: ""; position: absolute; z-index: -1; inset: 0; opacity: .3; pointer-events: none;
+      background-image: linear-gradient(rgba(120,180,255,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(120,180,255,.07) 1px, transparent 1px);
+      background-size: 58px 58px; mask-image: radial-gradient(ellipse at center, black, transparent 78%);
+    }
+    main { width: min(1050px, calc(100% - 40px)); margin: 0 auto; padding: 38px 0 64px; }
+    header { display: flex; justify-content: space-between; align-items: center; color: #a9bddc; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; }
+    .mark { display: flex; align-items: center; gap: 10px; }
+    .mark i { width: 8px; height: 8px; border-radius: 50%; background: #83eaff; box-shadow: 0 0 15px 4px #147eff; }
+    .intro { padding: clamp(52px, 10vh, 100px) 0 36px; text-align: center; }
+    .eyebrow { color: #70caff; font-size: 11px; letter-spacing: .3em; }
+    h1 { margin: 16px 0 12px; font-size: clamp(40px, 7vw, 72px); letter-spacing: -.06em; line-height: 1.05; background: linear-gradient(100deg, #fff, #8bdcff 48%, #718aff); color: transparent; background-clip: text; -webkit-background-clip: text; }
+    .intro p { margin: auto; max-width: 550px; color: #9aacc9; line-height: 1.8; font-size: 14px; }
+
+    .stage {
+      position: relative; height: clamp(310px, 48vw, 470px); overflow: hidden; perspective: 900px;
+      border: 1px solid rgba(133,188,255,.16); border-radius: 22px;
+      background: radial-gradient(ellipse at 50% 55%, rgba(35,91,178,.2), transparent 58%), linear-gradient(145deg, rgba(16,31,65,.56), rgba(4,9,23,.72));
+      box-shadow: inset 0 1px rgba(255,255,255,.04), 0 24px 80px rgba(0,0,0,.24);
+    }
+    .stage-label { position: absolute; z-index: 4; left: 22px; top: 20px; color: #8ea6c8; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; }
+    .horizon { position: absolute; left: 5%; right: 5%; top: 59%; height: 1px; background: linear-gradient(90deg, transparent, rgba(68,153,255,.24), transparent); box-shadow: 0 0 30px 6px rgba(30,111,255,.14); }
+    .floor { position: absolute; left: 15%; right: 15%; top: 60%; height: 37%; transform: perspective(160px) rotateX(58deg); transform-origin: top; opacity: .22; background: repeating-linear-gradient(90deg, transparent 0 38px, rgba(89,158,255,.22) 39px 40px), repeating-linear-gradient(0deg, transparent 0 30px, rgba(89,158,255,.19) 31px 32px); mask-image: linear-gradient(to bottom, black, transparent 90%); }
+    .slash-wrap { position: absolute; inset: 0; display: grid; place-items: center; transform-style: preserve-3d; }
+    .slash {
+      position: relative; width: min(68%, 570px); height: 5px; border-radius: 50%;
+      background: linear-gradient(90deg, transparent 0%, rgba(63,143,255,.05) 12%, #398fff 36%, #e8ffff 50%, #8deeff 55%, rgba(30,112,255,.7) 75%, transparent 100%);
+      box-shadow: 0 0 8px 2px #87dbff, 0 0 25px 8px rgba(40,147,255,.8), 0 0 70px 20px rgba(0,89,255,.42);
+      transform: rotate(-24deg) scale(.05) translateX(-140vw); opacity: 0;
+      animation: slash-pass 3.8s cubic-bezier(.16,.76,.22,1) infinite;
+    }
+    .slash::before, .slash::after { content: ""; position: absolute; inset: 50% 0 auto; height: 1px; transform-origin: right center; }
+    .slash::before { background: linear-gradient(90deg, transparent, rgba(174,240,255,.8), transparent); transform: rotate(-4deg); box-shadow: 0 0 12px #42aaff; }
+    .slash::after { height: 20px; top: -8px; background: linear-gradient(90deg, transparent 5%, rgba(43,147,255,.35), rgba(199,247,255,.4) 50%, transparent 96%); filter: blur(9px); }
+    .trail {
+      position: absolute; width: min(54%, 430px); height: 2px; left: 23%; top: 49%; border-radius: 50%;
+      background: linear-gradient(90deg, transparent, rgba(76,155,255,.65), transparent);
+      filter: blur(2px); transform: rotate(-24deg) translateX(-130vw); opacity: 0;
+      animation: trail-pass 3.8s cubic-bezier(.16,.76,.22,1) infinite;
+    }
+    .flash { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(99,191,255,.2), transparent 48%); animation: flash 3.8s ease-out infinite; }
+    .spark { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; border-radius: 50%; background: #ddfbff; box-shadow: 0 0 12px 4px #41aaff; opacity: 0; animation: spark 3.8s ease-out infinite; }
+    .spark:nth-child(1) { --x: -120px; --y: -55px; } .spark:nth-child(2) { --x: 150px; --y: 45px; animation-delay: .04s; }
+    .spark:nth-child(3) { --x: 35px; --y: -105px; animation-delay: .08s; } .spark:nth-child(4) { --x: -70px; --y: 90px; animation-delay: .12s; }
+    .caption { display: flex; justify-content: center; gap: clamp(18px, 6vw, 70px); margin-top: 25px; color: #8da3c3; font-size: 11px; letter-spacing: .1em; }
+    .caption span { display: flex; align-items: center; gap: 8px; }
+    .caption b { color: #63caff; font-weight: 500; }
+    footer { display: flex; justify-content: space-between; margin-top: 50px; color: #607797; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+
+    @keyframes slash-pass {
+      0%, 12% { transform: rotate(-24deg) scale(.025) translateX(-140vw) translateZ(-600px); opacity: 0; }
+      18% { opacity: .9; }
+      43% { transform: rotate(-24deg) scale(1.05) translateX(0) translateZ(0); opacity: 1; }
+      52% { transform: rotate(-24deg) scale(1.2) translateX(25vw) translateZ(150px); opacity: .9; }
+      66%, 100% { transform: rotate(-24deg) scale(1.3) translateX(140vw) translateZ(280px); opacity: 0; }
+    }
+    @keyframes trail-pass {
+      0%, 12% { transform: rotate(-24deg) translateX(-130vw) scaleX(.3); opacity: 0; }
+      22% { opacity: .6; }
+      50% { transform: rotate(-24deg) translateX(15vw) scaleX(1.2); opacity: .7; }
+      66%, 100% { transform: rotate(-24deg) translateX(130vw) scaleX(.6); opacity: 0; }
+    }
+    @keyframes flash { 0%, 22%, 100% { opacity: 0; } 30% { opacity: .85; } 48% { opacity: .15; } }
+    @keyframes spark { 0%, 28%, 100% { opacity: 0; transform: translate(0,0) scale(.2); } 34% { opacity: .9; } 52% { opacity: 0; transform: translate(var(--x),var(--y)) scale(1.2); } }
+    @media (max-width: 600px) { main { width: calc(100% - 28px); padding-top: 26px; } .intro { padding-top: 64px; } .stage { height: 350px; } .slash { width: 78%; } .caption { flex-wrap: wrap; row-gap: 12px; } footer { flex-direction: column; gap: 9px; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } .slash { transform: rotate(-24deg) scale(1); opacity: 1; } }
+  </style>
+</head>
+<body>
+  <div class="scene">
+    <main>
+      <header><div class="mark"><i></i> Motion study / 02</div><div>蓝光特效实验室</div></header>
+      <section class="intro">
+        <div class="eyebrow">A blade of light, crossing space</div>
+        <h1>刀光 · 破空而来</h1>
+        <p>一道冷冽的蓝色刀光从远处骤然逼近，横向掠过画面，拖曳出明亮光痕与飞散火花。</p>
+      </section>
+      <section class="stage" aria-label="由远及近横向掠过的蓝色刀光动画">
+        <div class="stage-label">Sequence 01 — Blue slash</div>
+        <div class="horizon"></div><div class="floor"></div>
+        <div class="slash-wrap" aria-hidden="true"><div class="slash"></div></div>
+        <div class="trail" aria-hidden="true"></div><div class="flash" aria-hidden="true"></div>
+        <i class="spark" aria-hidden="true"></i><i class="spark" aria-hidden="true"></i><i class="spark" aria-hidden="true"></i><i class="spark" aria-hidden="true"></i>
+      </section>
+      <div class="caption"><span><b>01</b> 刀锋冷光</span><span><b>02</b> 横向掠过</span><span><b>03</b> 由远及近</span></div>
+      <footer><span>蓝色能量 · 轨迹演示</span><span>CSS animation / responsive</span></footer>
+    </main>
+  </div>
+</body>
+</html>
